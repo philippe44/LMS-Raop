@@ -1,5 +1,17 @@
 Note: beware of crypto version (see shairtunes)
 
+1.9.0
+ - exclusion uses model, name and hostname
+ - fix oggstream 32 bits issues
+ - use new libraop that does not store volume
+ - store player's volume inside DMCP request
+ - fade_volume ws using an arrayRef (credits @champagnecharly)
+
+1.8.13
+ - fix stalled client in libraop raop_streamer
+ - fix cli not muting in plugin
+ - see libraop updates between releases
+ 
 1.8.12
  - libraop: change user-agent for AppleTV and HomePods
 

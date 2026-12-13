@@ -75,7 +75,7 @@ tMRConfig			glMRConfig = {
 							false,
 							30, 			 // IdleTimeout
 							0,				 // RemoveTimeout
-							false,
+							false,			 // encryption
 							"",				 // credentials
 							"",				 // password
 							1000,			 // read_ahead
@@ -157,7 +157,7 @@ static char usage[] =
 		   "  -a <port>[:<count>]  set inbound port base and range\n"
 		   "  -b <address>]        network address to bind to\n"
 		   "  -M <modelname>       set the squeezelite player model name sent to the server (default: " MODEL_NAME_STRING ")\n"
-		   "  -m <name1,name2...>  exclude from search devices whose model name contains name1 or name 2 ...\n"
+		   "  -m <name1,name2...>  exclude from search devices whose model/name/hostname contains name1 or name 2 ...\n"
 		   "  -x <config file>     read config from file (default is ./config.xml)\n"
 		   "  -i <config file>     discover players, save <config file> and exit\n"
 		   "  -I                   auto save config at every network scan\n"
@@ -235,7 +235,7 @@ static char license[] =
 /*----------------------------------------------------------------------------*/
 static bool AddRaopDevice(struct sMR *Device, mdnssd_service_t *s);
 static void DelRaopDevice(struct sMR *Device);
-static bool IsExcluded(char *Model, char *Name);
+static bool IsExcluded(char *Model, char *Name, char *HostName);
 
 #if BUSY_MODE
 static void BusyRaise(struct sMR *Device);
@@ -570,7 +570,9 @@ static void *PlayerThread(void *args) {
 
 		if (!strcasecmp(req->Type, "CONNECT")) {
 			LOG_INFO("[%p]: raop connecting ...", Device);
-			if (raopcl_connect(Device->Raop, Device->PlayerIP, Device->PlayerPort, Device->Config.Volume != -1)) {
+			if (raopcl_connect(Device->Raop, Device->PlayerIP, Device->PlayerPort)) {
+				if (Device->Config.Volume != -1)
+					raopcl_set_volume(Device->Raop, Device->Volume > 0 ? Device->VolumeMapping[(unsigned)Device->Volume] : -144.0);
 				Device->DiscWait = false;
 				LOG_INFO("[%p]: raop connected", Device);
 			} else {
@@ -664,7 +666,7 @@ static bool mDNSsearchCallback(mdnssd_service_t *slist, void *cookie, bool *stop
 	for (mdnssd_service_t* s = slist; s && glMainRunning; s = s->next) {
 		struct sMR* Device;
 		char *am = GetmDNSAttribute(s->attr, s->attr_count, "am");
-		bool excluded = am ? IsExcluded(am, s->name) : false;
+		bool excluded = IsExcluded(am, s->name, s->hostname); 
 		NFREE(am);
 
 		// ignore excluded and announces made on behalf
@@ -964,8 +966,7 @@ static bool AddRaopDevice(struct sMR *Device, mdnssd_service_t *s) {
 								 Crypto, Auth, Secret, password, Device->Crypto, md, am,
 								 Device->SampleRate ? atoi(Device->SampleRate) : 44100,
 								 Device->SampleSize ? atoi(Device->SampleSize) : 16,
-								 Device->Channels ? atoi(Device->Channels) : 2,
-								 Device->Volume > 0 ? Device->VolumeMapping[(unsigned) Device->Volume] : -144.0);
+								 Device->Channels ? atoi(Device->Channels) : 2);
 
 	NFREE(password);
 	NFREE(am);
@@ -1153,6 +1154,7 @@ static void *ActiveRemoteThread(void *args) {
 					char vol[10];
 					sprintf(vol, "%d", i);
 					Device->VolumeStampRx = now;
+					Device->Volume = i;
 					sq_notify(Device->SqueezeHandle, SQ_VOLUME, vol);
 
 					// some players expect controller to update volume, it's a request not a notification	
@@ -1263,15 +1265,21 @@ static void StopActiveRemote(void) {
 }
 
 /*----------------------------------------------------------------------------*/
-static bool IsExcluded(char *Model, char *Name) {
-	if (!Model) return false;
-	char *p = glExcluded;
+static bool IsExcluded(char *Model, char *Name, char *HostName) {
+	if (!*glExcluded) return false;
+
+	char* p = glExcluded;
+	
 	do {
 		char item[STR_LEN];
+
 		sscanf(p, "%[^,]", item);
-		if (strcasestr(Model, item)) return true;
+		if (Name && strcasestr(Name, item)) return true;
+		if (HostName && strcasestr(HostName, item)) return true;
+		if (Model && strcasestr(Model, item)) return true;
 		p += strlen(item);
 	} while (*p++);
+		
 	return false;
 }
 

@@ -324,7 +324,7 @@ struct streamstate {
 	struct {
 		bool flac;
 		u64_t serial;
-		bool active;
+bool active;
 		ogg_stream_state state;
 		ogg_packet packet;
 		ogg_sync_state sync;

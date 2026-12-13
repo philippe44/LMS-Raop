@@ -37,7 +37,7 @@ my $log = Slim::Utils::Log->addLogCategory({
 sub fade_volume {
 	my ($client, $fade, $callback, $callbackargs) = @_;
 	return $fade_volume->($client, $fade, $callback, $callbackargs) if $fade > 0 || $client->modelName !~ /RaopBridge/;
-	return $callback->($callbackargs) if $callback;
+	return $callback->(@{$callbackargs}) if $callback;
 }
 
 sub initPlugin {
