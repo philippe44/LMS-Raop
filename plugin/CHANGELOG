@@ -4,6 +4,7 @@ Note: beware of crypto version (see shairtunes)
  - exclusion uses model, name and hostname
  - fix oggstream 32 bits issues
  - use new libraop that does not store volume
+ - store player's volume inside DMCP request
  - fade_volume ws using an arrayRef (credits @champagnecharly)
 
 1.8.13

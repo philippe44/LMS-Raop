@@ -477,7 +477,7 @@ static void *PlayerThread(void *args) {
 		if (!req) {
 			LOG_DEBUG("[%p]: tick %u", Device, now);
 
-			if (Device->DiscWait && (Device->LastFlush + (Device->Config.IdleTimeout * 1000) - now > 1000) ) {
+			if (Device->DiscWait && (now - Device->LastFlush > Device->Config.IdleTimeout * 1000U) ) {
 				LOG_INFO("[%p]: Disconnecting %u", Device, now);
 				raopcl_disconnect(Device->Raop);
 				Device->DiscWait = false;
