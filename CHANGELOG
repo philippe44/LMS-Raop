@@ -1,5 +1,8 @@
 Note: beware of crypto version (see shairtunes)
 
+1.9.1
+ - f... CRLF in strings.txt
+ 
 1.9.0
  - exclusion uses model, name and hostname
  - fix oggstream 32 bits issues
