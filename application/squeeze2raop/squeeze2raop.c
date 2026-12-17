@@ -900,10 +900,10 @@ static bool AddRaopDevice(struct sMR *Device, mdnssd_service_t *s) {
 	memset(Device->ActiveRemote, 0, 16);
 	SetVolumeMapping(Device);
 
-	strcpy(Device->UDN, s->name);
+	strlcpy_x(Device->UDN, s->name, sizeof(Device->UDN));
 	sprintf(Device->ActiveRemote, "%u", hash32(Device->UDN));
 
-	strcpy(Device->FriendlyName, s->hostname);
+	strlcpy_x(Device->FriendlyName, s->hostname, sizeof(Device->FriendlyName));
 	p = strcasestr(Device->FriendlyName, ".local");
 	if (p) *p = '\0';
 
